@@ -42,4 +42,6 @@ jobs:
           git add data/
           git diff --cached --quiet && { echo "No change"; exit 0; }
           git commit -q -m "Weekly data $(python3 -c 'import json;print(json.load(open("data/manifest.json"))["generatedAt"])')"
+          # Someone may have pushed while the robot ran: replay this commit on top, then push.
+          git pull -q --rebase origin main
           git push origin HEAD:main

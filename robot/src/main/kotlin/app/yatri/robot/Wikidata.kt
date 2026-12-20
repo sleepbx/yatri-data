@@ -71,10 +71,29 @@ object Categories {
         2000, key = "INDIA_SANCTUARY")
     val INDIA_RIVER_SPOT = Category("NATURE", listOf("ghat", "river", "nature"), inIndia("?item wdt:P31 ?cls. ?cls rdfs:label \"ghat\"@en."), 1000, key = "INDIA_GHAT")
 
+    /** The rest of the world's nature and sights, with fame cut-offs so the weekly pack stays a sensible size. */
+    private fun famous(cls: String, min: Int) = "?item wdt:P31 $cls; wikibase:sitelinks ?sl. FILTER(?sl >= $min)"
+    val MOUNTAIN = Category("HILL", listOf("hills", "mountain", "nature"), famous("wd:Q8502", 15), 6000, key = "MOUNTAIN")
+    val ISLAND = Category("BEACH", listOf("island", "beach", "nature"), famous("wd:Q23442", 15), 4000, key = "ISLAND")
+    val FOREST = Category("NATURE", listOf("forest", "nature"), famous("wd:Q4421", 6), 2000, key = "FOREST")
+    val GLACIER = Category("NATURE", listOf("glacier", "snow", "nature"), famous("wd:Q35666", 6), 1500, key = "GLACIER")
+    val DESERT = Category("NATURE", listOf("desert", "nature"), famous("wd:Q8514", 5), 800, key = "DESERT")
+    val HOT_SPRING = Category("NATURE", listOf("hot spring", "nature"), direct("wd:Q177380"), 1000, key = "HOT_SPRING")
+    val VIEWPOINT = Category("NATURE", listOf("viewpoint", "sunset", "nature"), direct("wd:Q6017969"), 2000, key = "VIEWPOINT")
+    val TRAIL = Category("HIKE", listOf("trek", "trail", "hike"), famous("wd:Q2143825", 3), 3000, key = "TRAIL")
+    val RESERVE = Category("PARK", listOf("reserve", "wildlife", "nature"), famous("wd:Q179049", 10), 4000, key = "RESERVE")
+    val CASTLE = Category("FORT", listOf("castle", "history"), famous("wd:Q23413", 10), 4000, key = "CASTLE")
+    val AMUSEMENT = Category("ADVENTURE", listOf("theme park", "fun"), famous("wd:Q194195", 5), 1500, key = "AMUSEMENT")
+    val SKI = Category("ADVENTURE", listOf("ski", "snow", "adventure"), famous("wd:Q130003", 3), 1500, key = "SKI")
+    val AQUARIUM = Category("PARK", listOf("aquarium", "wildlife"), direct("wd:Q2281788"), 800, key = "AQUARIUM")
+    val BUDDHIST_TEMPLE = Category("TEMPLE", listOf("temple", "buddhist"), famous("wd:Q5393308", 5), 3000, key = "BUDDHIST_TEMPLE")
+
     val ALL = listOf(
         HINDU_TEMPLE, NATIONAL_PARK, HILL_STATION, FORT, WATERFALL, BEACH, CITY, HERITAGE,
         ATTRACTION, PALACE, MUSEUM, LAKE, CAVE, ZOO, GARDEN, VALLEY,
         INDIA_PEAK, INDIA_LAKE, INDIA_ISLAND, INDIA_DAM, INDIA_SANCTUARY, INDIA_RIVER_SPOT,
+        MOUNTAIN, ISLAND, FOREST, GLACIER, DESERT, HOT_SPRING, VIEWPOINT, TRAIL, RESERVE,
+        CASTLE, AMUSEMENT, SKI, AQUARIUM, BUDDHIST_TEMPLE,
     )
 }
 
