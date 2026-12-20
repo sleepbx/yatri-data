@@ -1,0 +1,7 @@
+{"results":{"bindings":[
+ {"item":{"value":"http://www.wikidata.org/entity/Q6460"},"itemLabel":{"value":"Brihadisvara Temple"},"itemDescription":{"value":"Hindu temple in Thanjavur"},"countryLabel":{"value":"India"},"regionLabel":{"value":"Thanjavur"},"coord":{"value":"Point(79.1318 10.7828)"},"image":{"value":"http://commons.wikimedia.org/wiki/Special:FilePath/x.jpg"},"links":{"value":"60"}},
+ {"item":{"value":"http://www.wikidata.org/entity/Q6460"},"itemLabel":{"value":"Brihadisvara Temple"},"coord":{"value":"Point(79.1318 10.7828)"},"links":{"value":"60"}},
+ {"item":{"value":"http://www.wikidata.org/entity/Q43473"},"itemLabel":{"value":"Angkor Wat"},"countryLabel":{"value":"Cambodia"},"coord":{"value":"Point(103.867 13.4125)"},"links":{"value":"120"}},
+ {"item":{"value":"http://www.wikidata.org/entity/Q999"},"itemLabel":{"value":"Q999"},"coord":{"value":"Point(1 2)"},"links":{"value":"1"}},
+ {"item":{"value":"http://www.wikidata.org/entity/Q1000"},"itemLabel":{"value":"No point"},"links":{"value":"1"}}
+]}}

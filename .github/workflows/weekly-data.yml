@@ -1,0 +1,45 @@
+name: weekly-data
+# Every week: fetch places and food from open sources, check the result, and publish it in data/.
+# Uses the repository's own GITHUB_TOKEN, so there is no personal token to expire.
+# If the fetch fails or the pack looks incomplete, nothing is published and last week's data stays.
+on:
+  schedule:
+    - cron: "30 21 * * 6"   # Sunday 03:00 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weekly-data
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore text, photo credits and last good results from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: robot-cache
+          key: robot-${{ github.run_id }}
+          restore-keys: robot-
+      - name: Test the data robot
+        run: ./gradlew --no-daemon :robot:test
+      - name: Build the data pack
+        run: ./gradlew --no-daemon :robot:run --args="$GITHUB_WORKSPACE/out/pack.json.gz $GITHUB_WORKSPACE/robot-cache/wikitext.json"
+      - name: Check the pack and write its manifest
+        run: python3 .github/scripts/manifest.py out/pack.json.gz out/manifest.json
+      - name: Publish
+        run: |
+          cp out/pack.json.gz out/manifest.json data/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -q -m "Weekly data $(python3 -c 'import json;print(json.load(open("data/manifest.json"))["generatedAt"])')"
+          git push origin HEAD:main
