@@ -38,6 +38,11 @@ fun main(args: Array<String>) {
             val cache = args.getOrNull(1)?.let { File(it).resolveSibling("photofill.json") }
             runCatching { PhotoFill(cacheFile = cache).fill(all) }.onFailure { System.err.println("skip photo fill: ${it.message}") }.getOrDefault(all)
         }
+        .let { all ->
+            val cache = args.getOrNull(1)?.let { File(it).resolveSibling("unsplash.json") }
+            runCatching { UnsplashFill(System.getenv("UNSPLASH_ACCESS_KEY"), cacheFile = cache).fill(all) }
+                .onFailure { System.err.println("skip Unsplash: ${it.message}") }.getOrDefault(all)
+        }
         .let { all -> runCatching { commons.credit(all) }.onFailure { System.err.println("skip photo credits: ${it.message}") }.getOrDefault(all) }
         .let { all ->
             val cache = args.getOrNull(1)?.let { File(it).resolveSibling("climate.json") }

@@ -31,6 +31,8 @@ jobs:
       - name: Test the data robot
         run: ./gradlew --no-daemon :robot:test
       - name: Build the data pack
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: ./gradlew --no-daemon :robot:run --args="$GITHUB_WORKSPACE/out/pack.json.gz $GITHUB_WORKSPACE/robot-cache/wikitext.json"
       - name: Keep last week's places the run missed, check the pack, write its manifest
         run: python3 .github/scripts/manifest.py out/pack.json.gz data/pack.json.gz out/manifest.json
