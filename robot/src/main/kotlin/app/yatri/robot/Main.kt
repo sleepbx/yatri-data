@@ -34,6 +34,10 @@ fun main(args: Array<String>) {
                 .getOrDefault(all.map { States.apply(it, emptyMap()) })
         }
         .let { all -> runCatching { Wikitext(cacheFile = args.getOrNull(1)?.let(::File)).enrich(all, wd) }.onFailure { System.err.println("skip descriptions: ${it.message}") }.getOrDefault(all) }
+        .let { all ->
+            val cache = args.getOrNull(1)?.let { File(it).resolveSibling("photofill.json") }
+            runCatching { PhotoFill(cacheFile = cache).fill(all) }.onFailure { System.err.println("skip photo fill: ${it.message}") }.getOrDefault(all)
+        }
         .let { all -> runCatching { commons.credit(all) }.onFailure { System.err.println("skip photo credits: ${it.message}") }.getOrDefault(all) }
         .let { all ->
             val cache = args.getOrNull(1)?.let { File(it).resolveSibling("climate.json") }
