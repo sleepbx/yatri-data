@@ -22,7 +22,7 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class PhotoFill(
     private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build(),
-    private val budget: Duration = Duration.ofMinutes(8),
+    private val budget: Duration = Duration.ofMinutes(15),
     private val cacheFile: java.io.File? = null,
 ) {
     private val cache: MutableMap<String, String> = load().toMutableMap()
@@ -30,27 +30,42 @@ class PhotoFill(
     private fun inTime() = System.nanoTime() < deadline
     private var errors = 0
 
-    fun fill(places: List<PackPlace>): List<PackPlace> {
+    fun fill(places: List<PackPlace>, wikidata: Wikidata? = null): List<PackPlace> {
         deadline = System.nanoTime() + budget.toNanos()
         val missing = places.filter { it.imageUrl == null && it.id.startsWith("Q") }
             .sortedByDescending { it.popularity }.map { it.id }.filter { it !in cache }
-        // Wikidata item to (wiki, article title), 50 items a call.
-        val articles = mutableMapOf<String, Pair<String, String>>()
-        missing.chunked(50).forEach { batch ->
+        var looked = 0
+        // 1. English article titles from the query service, 200 items a call (the Wikidata API is slow for CI machines).
+        if (wikidata != null) missing.filter { "t|$it" !in cache }.chunked(200).forEach { batch ->
             if (!inTime()) return@forEach
-            runCatching { parseSitelinks(get(WIKIDATA, sitelinksQuery(batch))) }
-                .onSuccess { found -> articles += found; batch.filter { it !in found }.forEach { cache[it] = "" } }
-                .onFailure { if (errors++ < 5) System.err.println("photo fill (links) failed: ${it.message}") }
+            runCatching { Wikitext.parseSitelinksSparql(wikidata.run(Wikitext.sitelinksSparql(batch), "PHOTO_TITLES", java.time.Duration.ofSeconds(70), 1)) }
+                .onSuccess { found -> batch.forEach { id -> cache["t|$id"] = found[id]?.wikipedia.orEmpty() } }
+                .onFailure { if (errors++ < 5) System.err.println("photo fill (titles) failed: ${it.message}") }
         }
-        // Lead photo per article, 50 titles a call, grouped by wiki.
-        articles.entries.groupBy { it.value.first }.forEach { (wiki, items) ->
-            items.chunked(50).forEach { batch ->
-                if (!inTime()) return@forEach
-                val byTitle = batch.associate { it.value.second to it.key }
+        // 2. Lead photos of those English articles, 50 a call.
+        val english = missing.mapNotNull { id -> cache["t|$id"]?.takeIf { it.isNotEmpty() }?.let { id to it } }
+        english.chunked(50).forEach { batch ->
+            if (!inTime()) return@forEach
+            val byTitle = batch.associate { (id, t) -> t to id }
+            runCatching { parsePageImages(get("https://en.wikipedia.org/w/api.php", pageImagesQuery(byTitle.keys.toList()))) }
+                .onSuccess { found -> byTitle.forEach { (t, id) -> cache[id] = found[t] ?: "" }; looked += batch.size }
+                .onFailure { if (errors++ < 5) System.err.println("photo fill (en) failed: ${it.message}") }
+        }
+        // 3. With time left, other languages' Wikipedias for the rest, through the Wikidata API.
+        val rest = missing.filter { it !in cache && (wikidata == null || cache["t|$it"] == "") }
+        for (batch in rest.chunked(50)) {
+            if (!inTime()) break
+            val articles = runCatching { parseSitelinks(get(WIKIDATA, sitelinksQuery(batch))) }
+                .onFailure { if (errors++ < 5) System.err.println("photo fill (links) failed: ${it.message}") }
+                .getOrNull() ?: continue
+            batch.filter { it !in articles }.forEach { cache[it] = "" }
+            articles.entries.groupBy { it.value.first }.forEach { (wiki, items) ->
+                val byTitle = items.associate { it.value.second to it.key }
                 runCatching { parsePageImages(get("https://$wiki.wikipedia.org/w/api.php", pageImagesQuery(byTitle.keys.toList()))) }
                     .onSuccess { found -> byTitle.forEach { (t, q) -> cache[q] = found[t] ?: "" } }
                     .onFailure { if (errors++ < 5) System.err.println("photo fill ($wiki) failed: ${it.message}") }
             }
+            looked += batch.size
         }
         save()
         var filled = 0
@@ -60,7 +75,7 @@ class PhotoFill(
             filled++
             p.copy(imageUrl = fileUrl(f))
         }
-        println("Photo fill: $filled places got a photo from their article (${missing.size} looked up this run)")
+        println("Photo fill: $filled places got a photo from their article; ${missing.size} were still to look up, $looked looked up this run")
         return out
     }
 
@@ -80,7 +95,7 @@ class PhotoFill(
             .header("Accept-Encoding", "identity")
             .timeout(Duration.ofMinutes(1)).GET().build()
         repeat(4) { attempt ->
-            Thread.sleep(200)
+            Thread.sleep(100)
             val res = http.send(req, HttpResponse.BodyHandlers.ofString())
             if (res.statusCode() == 200 && !res.body().contains("\"code\":\"maxlag\"")) return res.body()
             if (res.statusCode() != 429 && res.statusCode() != 200 && res.statusCode() < 500) error("HTTP ${res.statusCode()}")
@@ -101,7 +116,9 @@ class PhotoFill(
             "https://commons.wikimedia.org/wiki/Special:FilePath/" + URLEncoder.encode(file, Charsets.UTF_8).replace("+", "%20")
 
         fun sitelinksQuery(ids: List<String>) =
-            "action=wbgetentities&format=json&props=sitelinks&ids=" + URLEncoder.encode(ids.joinToString("|"), Charsets.UTF_8)
+            "action=wbgetentities&format=json&props=sitelinks&sitefilter=" +
+                URLEncoder.encode(PREFERRED.joinToString("|") { it + "wiki" }, Charsets.UTF_8) +
+                "&ids=" + URLEncoder.encode(ids.joinToString("|"), Charsets.UTF_8)
 
         fun pageImagesQuery(titles: List<String>) =
             "action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=name&pilicense=free&titles=" +

@@ -35,8 +35,8 @@ fun main(args: Array<String>) {
         }
         .let { all -> runCatching { Wikitext(cacheFile = args.getOrNull(1)?.let(::File)).enrich(all, wd) }.onFailure { System.err.println("skip descriptions: ${it.message}") }.getOrDefault(all) }
         .let { all ->
-            val cache = args.getOrNull(1)?.let { File(it).resolveSibling("photofill.json") }
-            runCatching { PhotoFill(cacheFile = cache).fill(all) }.onFailure { System.err.println("skip photo fill: ${it.message}") }.getOrDefault(all)
+            val cache = args.getOrNull(1)?.let { File(it).resolveSibling("photofill2.json") }
+            runCatching { PhotoFill(cacheFile = cache).fill(all, wd) }.onFailure { System.err.println("skip photo fill: ${it.message}") }.getOrDefault(all)
         }
         .let { all ->
             val cache = args.getOrNull(1)?.let { File(it).resolveSibling("unsplash.json") }
