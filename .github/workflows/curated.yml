@@ -1,0 +1,34 @@
+name: curated
+# Quick update of the published pack without the full weekly run: famous places and
+# everyday dishes, states from map position, and data fixes, then publish.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add famous places and dishes, states, fixes
+        run: |
+          python3 .github/scripts/curated.py data/pack.json.gz
+          curl -fsSL -o /tmp/admin1.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
+          python3 .github/scripts/states.py /tmp/admin1.geojson data/pack.json.gz
+          python3 .github/scripts/fixes.py data/pack.json.gz
+      - name: New date, manifest, publish
+        run: |
+          python3 - <<'PY'
+          import gzip, json, datetime, hashlib
+          p = 'data/pack.json.gz'; d = json.load(gzip.open(p))
+          d['generatedAt'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000000000Z')
+          with gzip.open(p, 'wt', encoding='utf-8') as f: json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+          b = open(p, 'rb').read()
+          if len(d['places']) < 10000 or len(d['dishes']) < 500: raise SystemExit('pack too small, not publishing')
+          m = {'schema': 1, 'generatedAt': d['generatedAt'], 'file': 'pack.json.gz', 'size': len(b),
+               'sha256': hashlib.sha256(b).hexdigest(), 'places': len(d['places']), 'dishes': len(d['dishes'])}
+          json.dump(m, open('data/manifest.json', 'w'), indent=2); print(m)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data && git commit -qm "Curated update $(date -u +%FT%TZ)" && git pull -q --rebase origin main && git push -q origin main
