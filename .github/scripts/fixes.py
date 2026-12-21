@@ -5,7 +5,11 @@ Usage: fixes.py PACK.json.gz
 - A dish whose name or description names fish or seafood is never marked veg.
 - Places in Antarctica are dropped (glaciers nobody can visit).
 - Chocolates and sweets: one entry per name and one per photo, the best-known kept.
+- Islands are nature, not beaches, unless their name says beach or coast.
+- Dams rank far below real sights, so a state's top places are what people visit.
+- The same place twice (same name, under 3 km apart) is kept once, the better-known one.
 """
+import math
 import gzip, json, re, sys
 
 SEA = re.compile(r"\b(eel|unagi|unadon|sardines?|sarde|fish|prawns?|shrimps?|crabs?|lobsters?|squid|octopus|tuna|salmon|anchov(y|ies)|clams?|mussels?|oysters?|cod|mackerel|sashimi|seafood|kingfish|pomfret|hilsa)\b", re.I)
@@ -35,9 +39,34 @@ def main(path):
     pack["dishes"] = kept
     before = len(pack["places"])
     pack["places"] = [p for p in pack["places"] if p["lat"] > -60 and p.get("country") != "Antarctica"]
+    islands = dams = 0
+    for p in pack["places"]:
+        name, summ = p["name"].lower(), p.get("summary", "").lower()
+        if p["kind"] == "BEACH" and re.search(r"\bisland|\barchipelago", summ + " " + name) and not re.search(r"beach|coast|shore|bay|lagoon", name):
+            p["kind"] = "NATURE"; islands += 1
+        if re.search(r"\b(dam|barrage|reservoir|weir|anicut)\b", name) or re.search(r"^(dam|barrage|reservoir)\b", summ):
+            p["popularity"] = round(p.get("popularity", 0) * 0.25, 4)
+            if "dam" not in p.get("tags", []): p.setdefault("tags", []).append("dam")
+            dams += 1
+    def km(a, b):
+        return math.hypot((a["lat"] - b["lat"]) * 111, (a["lon"] - b["lon"]) * 111 * math.cos(math.radians(a["lat"])))
+    by_name, out, merged = {}, [], 0
+    for p in sorted(pack["places"], key=lambda x: -x.get("popularity", 0)):
+        key = re.sub(r"[^a-z0-9]", "", p["name"].lower())
+        twin = next((q for q in by_name.get(key, []) if km(p, q) < 3), None)
+        if twin is not None:
+            for t in p.get("tags", []):
+                if t not in twin.setdefault("tags", []): twin["tags"].append(t)
+            if not twin.get("imageUrl") and p.get("imageUrl"):
+                twin["imageUrl"] = p["imageUrl"]; twin["attribution"] = p.get("attribution", twin.get("attribution", ""))
+            if len(p.get("summary", "")) > len(twin.get("summary", "")): twin["summary"] = p["summary"]
+            merged += 1; continue
+        by_name.setdefault(key, []).append(p); out.append(p)
+    pack["places"] = out
     with gzip.open(path, "wt", encoding="utf-8") as out:
         json.dump(pack, out, ensure_ascii=False, separators=(",", ":"))
-    print(f"Fixes: {fixed} dish tags corrected, {dupes} repeated sweets dropped, {before - len(pack['places'])} Antarctic places dropped")
+    print(f"Fixes: {fixed} dish tags corrected, {dupes} repeated sweets dropped, {before - len(pack['places']) - merged} Antarctic places dropped, "
+          f"{islands} islands moved from beaches to nature, {dams} dams ranked lower, {merged} repeated places merged")
 
 if __name__ == "__main__":
     main(sys.argv[1])
