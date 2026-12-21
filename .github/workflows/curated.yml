@@ -7,7 +7,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Add famous places and dishes, states, fixes
@@ -16,7 +16,7 @@ jobs:
           curl -fsSL -o /tmp/admin1.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
           python3 .github/scripts/states.py /tmp/admin1.geojson data/pack.json.gz
           python3 .github/scripts/fixes.py data/pack.json.gz
-          python3 .github/scripts/descriptions.py data/pack.json.gz data/descriptions.json.gz 14
+          python3 .github/scripts/descriptions.py data/pack.json.gz data/descriptions.json.gz 22
       - name: New date, manifest, publish
         run: |
           python3 - <<'PY'

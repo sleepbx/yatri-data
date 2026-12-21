@@ -6,7 +6,7 @@ Each entry is a Wikipedia article. Its Wikidata id, map position, lead photo (fr
 licence only, on Commons) and first sentences come from Wikipedia's API. A place or dish
 already in the pack gets its description and photo filled if they were missing.
 """
-import gzip, json, sys, time, urllib.parse, urllib.request
+import gzip, json, re, sys, time, urllib.parse, urllib.request
 
 UA = "YatriRobot/0.1 (personal non-commercial app)"
 API = "https://en.wikipedia.org/w/api.php"
@@ -149,10 +149,10 @@ def main(path):
         if not pg: print("not found:", title); continue
         qid = pg.get("pageprops", {}).get("wikibase_item"); co = (pg.get("coordinates") or [None])[0] or wd.get(qid)
         if not qid or not co: print("no id or position:", title); continue
-        text = (pg.get("extract") or "").strip()
+        text = re.sub(r"\s+", " ", re.sub(r"\s*\([^()]*\)", "", pg.get("extract") or "")).strip()
         p = by_id.get(qid)
         if p:
-            if len(p.get("summary", "")) < 60 and text: p["summary"] = text; filled += 1
+            if (len(p.get("summary", "")) < 60 or "(" in p.get("summary", "")[:80]) and text: p["summary"] = text; filled += 1
             if not p.get("imageUrl") and photo(pg): p["imageUrl"] = photo(pg)
             p["popularity"] = max(p.get("popularity", 0), 0.97 if title in TOP else 0.8)
             if p.get("kind") != kind and kind in ("TEMPLE", "FORT", "MONUMENT", "PARK"): p["kind"] = kind
@@ -169,7 +169,7 @@ def main(path):
         if not pg: print("not found:", title); continue
         name = pg["title"].replace(" (food)", "").replace(" (dish)", "")
         qid = pg.get("pageprops", {}).get("wikibase_item") or name
-        text = NOTES.get(name, "") + (pg.get("extract") or "").strip()
+        text = NOTES.get(name, "") + re.sub(r"\s+", " ", re.sub(r"\s*\([^()]*\)", "", pg.get("extract") or "")).strip()
         d = next((x for x in pack["dishes"] if x["id"] == qid), None) or dish_by_name.get(name.lower())
         if d:
             if (len(d.get("summary", "")) < 60 or name in NOTES) and text: d["summary"] = text
