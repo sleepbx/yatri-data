@@ -25,6 +25,7 @@ The job refuses to publish a pack that looks incomplete, so `data/` always holds
 
 - Places, dishes and sweets: [Wikidata](https://www.wikidata.org/) (CC0).
 - Descriptions: Wikipedia and Wikivoyage (CC BY-SA 4.0); each place names its source in `attribution`.
-- Photos: Wikimedia Commons; each photo's author and licence are in `attribution`.
+- Photos: Wikimedia Commons, and Unsplash for a few places; each photo's author and licence are in `attribution`.
+- States and provinces: worked out from each place's position using Natural Earth's admin-1 borders (public domain).
 - Best months: NASA POWER climatology.
 - Packaged sweets: [Open Food Facts](https://world.openfoodfacts.org/) (ODbL).
