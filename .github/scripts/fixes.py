@@ -114,10 +114,12 @@ OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company ru
                "Ceylon": "Sri Lanka", "Burma": "Myanmar", "Siam": "Thailand", "Kingdom of France": "France", "Al-Andalus": "Spain"}
 DASHI = re.compile(r"\b(udon|soba|miso|dashi|katsuobushi|bonito|zushi|sushi|oden|nabe)\b", re.I)
 PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal|sausages?|gelatine?|goose|duck|turkey|rabbit|venison|horse)\b|"
-                  r"lasagn|consomm|sour rye soup|bolognese", re.I)
+                  r"lasagn|consomm|sour rye soup|bolognese|amatrician|b[áa]nh ch[ưu]ng|\bramen\b|carbonara|\bph[ởo]\b", re.I)
 GELATIN = re.compile(r"haribo|gumm(y|ies|i)|jelly bean|marshmallow|tagada|gelatin|jelly baby|wine gum|airheads?\b.*(gum|chew)", re.I)
 NOT_SWEET = re.compile(r"\b(cola|soft drink|beverage|soda|energy drink)\b|^(cocoa|cocoa bean|cocoa powder|chocolate liquor|raw chocolate|organic chocolate|chocolate)$", re.I)
 EGGPLANT = re.compile(r"eggplant|aubergine|brinjal|baigan|baingan|begun", re.I)
+HOTEL = re.compile(r"\b(hotel|hyatt|hilton|marriott|sheraton|novotel|ibis|radisson|ritz-carlton|four seasons|holiday inn|"
+                   r"intercontinental|westin|accor|motel|hostel)\b", re.I)
 OFF_LIMITS = re.compile(r"^(North Sentinel Island|Niʻihau|Niihau|Barren Island|Car Nicobar|Sentinel Island)$", re.I)
 WAR_REGION = re.compile(r"donet|luhans|zaporizh|kherson|gaza|crimea|sevastopol", re.I)
 UNSAFE_COUNTRY = {"Syria", "Yemen", "Afghanistan", "Somalia", "South Sudan", "Sudan", "Libya", "Mali", "Burkina Faso", "Niger",
@@ -136,7 +138,8 @@ def main(path):
     pack["places"] = [p for p in pack["places"] if -90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180
                       and not (p["lat"] == 0 and p["lon"] == 0) and not OFF_WORLD.search(p.get("summary", ""))
                       and not re.match(r"cultural heritage [A-Z]-[\d-]+", p["name"], re.I)
-                      and not OFF_LIMITS.match(p["name"]) and not (p.get("country") == "Ukraine" and WAR_REGION.search(p.get("region") or ""))
+                      and not OFF_LIMITS.match(p["name"])
+                      and not (HOTEL.search(p["name"]) and "top" not in p.get("tags", [])) and not (p.get("country") == "Ukraine" and WAR_REGION.search(p.get("region") or ""))
                       and not (p.get("country") in ("Palestine", "State of Palestine") and WAR_REGION.search(p.get("region") or p["name"]))]
     off_world -= len(pack["places"])
     maps = kinds = 0
@@ -175,7 +178,7 @@ def main(path):
             d["proteins"] = [x for x in d["proteins"] if x != "EGG"] or ["VEG"]
         if re.search(r"tamago|omelet|omelette", d["name"], re.I) and d.get("proteins") in ([], ["VEG"]):
             d["proteins"] = ["EGG"]
-    pack["dishes"] = [d for d in pack["dishes"] if d["name"] == "Ramen" or not PORK.search(d["name"] + " " + d.get("summary", "")[:220])]
+    pack["dishes"] = [d for d in pack["dishes"] if not PORK.search(d["name"] + " " + d.get("summary", "")[:220])]
     pack["dishes"] = [d for d in pack["dishes"] if d.get("kind") != "sweet" or (d.get("imageUrl") and not GELATIN.search(d["name"] + " " + d.get("summary", ""))
                       and not NOT_SWEET.search(d["name"]) and not NOT_SWEET.search(d.get("summary", "")[:60]))]
     pork = before_pork - len(pack["dishes"])
