@@ -110,13 +110,17 @@ PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami
 DESSERT = re.compile(r"\b(pancake|dessert|pudding|cake|sweet|pastry|cookie|biscuit|bread)\b", re.I)
 GENERIC_PARENS = re.compile(r"\s*\((place|town|city|village|temple|hill|mountain|lake|river|beach|island|fort|site|india|kerala|tamil nadu)\)$", re.I)
 ADMIN = re.compile(r"^(prefecture|province|district|state|region|county|governorate|oblast|canton)\b|\b(prefecture|province|district) of\b", re.I)
+MUSEUM = re.compile(r"\b(museum|gallery|galerie|museo|musée|museu|museet|muzeum|kunsthalle)\b", re.I)
+MARKET = re.compile(r"\b(market|bazaar|bazar|souk|marché|haat)\b", re.I)
+ZOO = re.compile(r"\b(zoo|zoological (park|garden)|aquarium|safari park)\b", re.I)
 RANGE = re.compile(r"\bmountain (range|chain)\b|^range\b|\bghats\b", re.I)
 
 def main(path):
     pack = json.load(gzip.open(path))
     off_world = len(pack["places"])
     pack["places"] = [p for p in pack["places"] if -90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180
-                      and not (p["lat"] == 0 and p["lon"] == 0) and not OFF_WORLD.search(p.get("summary", ""))]
+                      and not (p["lat"] == 0 and p["lon"] == 0) and not OFF_WORLD.search(p.get("summary", ""))
+                      and not re.match(r"cultural heritage [A-Z]-[\d-]+", p["name"], re.I)]
     off_world -= len(pack["places"])
     maps = kinds = 0
     for p in pack["places"]:
@@ -125,6 +129,13 @@ def main(path):
         if p.get("imageUrl") and MAP_PHOTO.search(p["imageUrl"].rsplit("/", 1)[-1]):
             p["imageUrl"] = None; maps += 1
         summ = p.get("summary", "")
+        lead = summ[:50]
+        if p["kind"] in ("MONUMENT", "OTHER", "CITY", "PARK", "FORT") and p["kind"] not in ("MUSEUM", "MARKET", "ZOO"):
+            if ZOO.search(p["name"]) or re.match(r"(zoo|aquarium)\b", lead, re.I): p["kind"] = "ZOO"; kinds += 1; continue
+            if p["kind"] != "CITY" and (MUSEUM.search(p["name"]) or re.match(r"(art |history |national |military |science )?(museum|gallery)\b", lead, re.I)):
+                p["kind"] = "MUSEUM"; kinds += 1; continue
+            if p["kind"] not in ("CITY", "PARK") and (MARKET.search(p["name"]) or re.match(r"(street |night |flea |covered )?(market|bazaar|souk)\b", lead, re.I)):
+                p["kind"] = "MARKET"; kinds += 1; continue
         if p["kind"] in ("MONUMENT", "FORT", "TEMPLE"):
             if RANGE.search(summ[:80]) or RANGE.search(p["name"]): p["kind"] = "HILL"; kinds += 1
             elif ADMIN.search(summ[:60]) or re.search(r"\b(Prefecture|Province|District|Oblast|Governorate)$", p["name"]): p["kind"] = "CITY"; kinds += 1
@@ -187,8 +198,8 @@ def main(path):
     pack["places"] = out
     pack["dishes"], choc = chocolates(pack["dishes"])
     gems = hidden_gems(pack["places"])
-    print(f"Fixes: {off_world} places off Earth or with impossible positions dropped, {maps} map pictures removed, "
-          f"{kinds} areas and ranges retyped, {pork} pork or beef dishes dropped")
+    print(f"Fixes: {off_world} places off Earth, with impossible positions or only a heritage-register number dropped, {maps} map pictures removed, "
+          f"{kinds} museums, markets, zoos, areas and ranges retyped, {pork} pork or beef dishes dropped")
     with gzip.open(path, "wt", encoding="utf-8") as out:
         json.dump(pack, out, ensure_ascii=False, separators=(",", ":"))
     print(f"Fixes: {fixed} dish tags corrected, {dupes} repeated sweets dropped, {before - len(pack['places']) - merged} Antarctic places dropped, "
