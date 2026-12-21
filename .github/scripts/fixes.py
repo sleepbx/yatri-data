@@ -114,7 +114,7 @@ OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company ru
                "Ceylon": "Sri Lanka", "Burma": "Myanmar", "Siam": "Thailand", "Kingdom of France": "France", "Al-Andalus": "Spain"}
 DASHI = re.compile(r"\b(udon|soba|miso|dashi|katsuobushi|bonito|zushi|sushi|oden|nabe)\b", re.I)
 PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal|sausages?|gelatine?|goose|duck|turkey|rabbit|venison|horse)\b|"
-                  r"lasagn|consomm|sour rye soup|bolognese|amatrician|b[áa]nh ch[ưu]ng|\bramen\b|carbonara|\bph[ởo]\b", re.I)
+                  r"lasagn|consomm|sour rye soup|bolognese|amatrician|b[áa]nh ch[ưu]ng|\bramen\b|carbonara|\bph[ởo]\b|quattro stagioni|karn[ıi]yar[ıi]k|h[üu]nk[âa]r ?be[ğg]endi", re.I)
 GELATIN = re.compile(r"haribo|gumm(y|ies|i)|jelly bean|marshmallow|tagada|gelatin|jelly baby|wine gum|airheads?\b.*(gum|chew)", re.I)
 NOT_SWEET = re.compile(r"\b(cola|soft drink|beverage|soda|energy drink)\b|^(cocoa|cocoa bean|cocoa powder|chocolate liquor|raw chocolate|organic chocolate|chocolate)$", re.I)
 EGGPLANT = re.compile(r"eggplant|aubergine|brinjal|baigan|baingan|begun", re.I)
@@ -178,6 +178,8 @@ def main(path):
             d["proteins"] = [x for x in d["proteins"] if x != "EGG"] or ["VEG"]
         if re.search(r"tamago|omelet|omelette", d["name"], re.I) and d.get("proteins") in ([], ["VEG"]):
             d["proteins"] = ["EGG"]
+    # A dish marked veg whose description says meat is unknown meat: left out rather than shown as veg.
+    pack["dishes"] = [d for d in pack["dishes"] if not (d.get("proteins") in ([], ["VEG"]) and re.search(r"\b(meat|minced|mince|ground lamb|ground beef)\b", d.get("summary", ""), re.I))]
     pack["dishes"] = [d for d in pack["dishes"] if not PORK.search(d["name"] + " " + d.get("summary", "")[:220])]
     pack["dishes"] = [d for d in pack["dishes"] if d.get("kind") != "sweet" or (d.get("imageUrl") and not GELATIN.search(d["name"] + " " + d.get("summary", ""))
                       and not NOT_SWEET.search(d["name"]) and not NOT_SWEET.search(d.get("summary", "")[:60]))]
