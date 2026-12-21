@@ -42,6 +42,10 @@ PLACES = [  # (article, kind, country)
     ("City Palace, Udaipur", "MONUMENT", "India"), ("Jantar Mantar, Jaipur", "MONUMENT", "India"), ("Junagarh Fort", "FORT", "India"),
     ("Karni Mata Temple", "TEMPLE", "India"), ("Nahargarh Fort", "FORT", "India"), ("Jal Mahal", "MONUMENT", "India"),
     ("Keoladeo National Park", "PARK", "India"), ("Jaigarh Fort", "FORT", "India"), ("Lake Palace", "MONUMENT", "India"),
+    ("Chennai", "CITY", "India"), ("Mumbai", "CITY", "India"), ("New Delhi", "CITY", "India"), ("Kolkata", "CITY", "India"),
+    ("Bengaluru", "CITY", "India"), ("Hyderabad", "CITY", "India"), ("Jaipur", "CITY", "India"), ("Agra", "CITY", "India"),
+    ("Varanasi", "CITY", "India"), ("Madurai", "CITY", "India"), ("Kochi", "CITY", "India"), ("Pondicherry", "CITY", "India"),
+    ("Mysore", "CITY", "India"), ("Gokarna, Karnataka", "BEACH", "India"), ("Mahabalipuram", "CITY", "India"),
     ("Bikaner", "CITY", "India"), ("Jodhpur", "CITY", "India"), ("Udaipur", "CITY", "India"), ("Jaisalmer", "CITY", "India"),
     ("Colmar", "CITY", "France"), ("Hallstatt", "CITY", "Austria"), ("Eiffel Tower", "MONUMENT", "France"),
     ("Colosseum", "MONUMENT", "Italy"), ("Angkor Wat", "TEMPLE", "Cambodia"), ("Machu Picchu", "MONUMENT", "Peru"),
@@ -55,6 +59,11 @@ TOP = {"Taj Mahal", "Eiffel Tower", "Colosseum", "Angkor Wat", "Machu Picchu", "
        "Golden Temple", "Hallstatt", "Santorini", "Neuschwanstein Castle", "Borobudur", "Fushimi Inari-taisha", "Kinkaku-ji",
        "Meenakshi Temple", "Kerala backwaters", "Hawa Mahal", "Amer Fort", "Gateway of India", "Charminar", "Mysore Palace",
        "Hampi", "Munnar", "Colmar", "Jaisalmer Fort", "City Palace, Udaipur", "Ranakpur Jain temple"}
+
+FIRST = {"Taj Mahal", "Eiffel Tower", "Colosseum", "Mount Fuji", "Angkor Wat", "Machu Picchu", "Great Wall of China", "Petra"}
+
+def score(title):
+    return 1.0 if title in FIRST else 0.99 if title in TOP else 0.8
 
 # What Sru should know before ordering, written here because the article doesn't say it.
 NOTES = {"Ramen": "Most ramen broth is made with pork (tonkotsu, chashu). Ask for chicken (tori paitan) or seafood ramen. "}
@@ -81,7 +90,7 @@ DISHES = [  # (article, proteins, country, kind)
     ("Falafel", ["VEG"], "Egypt", None), ("Hummus", ["VEG"], "Lebanon", None), ("Nasi lemak", ["CHICKEN"], "Malaysia", None),
     ("Hainanese chicken rice", ["CHICKEN"], "Singapore", None), ("Momo (food)", ["CHICKEN"], "Nepal", None),
     ("Inarizushi", ["VEG"], "Japan", None), ("Edamame", ["VEG"], "Japan", None), ("Shōjin-ryōri", ["VEG"], "Japan", None),
-    ("Agedashi tofu", ["SEAFOOD"], "Japan", None), ("Tamagoyaki", ["VEG"], "Japan", None), ("Dango", ["VEG"], "Japan", "sweet"),
+    ("Agedashi tofu", ["SEAFOOD"], "Japan", None), ("Tamagoyaki", ["EGG"], "Japan", None), ("Dango", ["VEG"], "Japan", "sweet"),
     ("Dal baati churma", ["VEG"], "India", None), ("Laal maas", ["MUTTON"], "India", None), ("Ghevar", ["VEG"], "India", "sweet"),
     ("Ker sangri", ["VEG"], "India", None), ("Pyaaz kachori", ["VEG"], "India", None),
 ]
@@ -154,12 +163,15 @@ def main(path):
         if p:
             if (len(p.get("summary", "")) < 60 or "(" in p.get("summary", "")[:80]) and text: p["summary"] = text; filled += 1
             if not p.get("imageUrl") and photo(pg): p["imageUrl"] = photo(pg)
-            p["popularity"] = max(p.get("popularity", 0), 0.97 if title in TOP else 0.8)
+            p["popularity"] = max(p.get("popularity", 0), score(title))
+            if title in TOP and "top" not in p.setdefault("tags", []): p["tags"].append("top")
+            short = re.sub(r"\s*\(.*\)$", "", title)
+            if short.split()[0].lower() not in p["name"].lower(): p["name"] = short
             if p.get("kind") != kind and kind in ("TEMPLE", "FORT", "MONUMENT", "PARK"): p["kind"] = kind
         else:
             p = {"id": qid, "name": pg["title"].split(",")[0].replace(" (food)", ""), "kind": kind, "country": country,
-                 "region": None, "lat": co["lat"], "lon": co["lon"], "summary": text, "tags": [], "months": "111111111111",
-                 "popularity": 0.97 if title in TOP else 0.8, "imageUrl": photo(pg), "attribution": "Wikidata (CC0); text from Wikipedia (CC BY-SA 4.0)"}
+                 "region": None, "lat": co["lat"], "lon": co["lon"], "summary": text, "tags": ["top"] if title in TOP else [], "months": "111111111111",
+                 "popularity": score(title), "imageUrl": photo(pg), "attribution": "Wikidata (CC0); text from Wikipedia (CC BY-SA 4.0)"}
             pack["places"].append(p); by_id[qid] = p; added += 1
     dish_by_name = {d["name"].lower(): d for d in pack["dishes"]}
     dpages = fetch([t for t, _, _, _ in DISHES])

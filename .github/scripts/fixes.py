@@ -41,6 +41,11 @@ def chocolates(dishes):
         if d.get("kind") == "sweet" and re.search(r"chocolate milk|milk ?shake", d["name"], re.I):
             dropped += 1; continue
         if not d["id"].startswith("off:"):
+            if d.get("kind") == "sweet":
+                m0 = re.match(r"By ([^.]+)\.", d.get("summary", ""))
+                b0 = (m0.group(1) if m0 else d["name"].split()[0]).lower()
+                if per_brand.get("wd:" + b0, 0) >= 3: dropped += 1; continue
+                per_brand["wd:" + b0] = per_brand.get("wd:" + b0, 0) + 1
             out.append(d); continue
         if not d.get("imageUrl") or NOT_A_BAR.search(d["name"]) or not CHOCOLATE.search(d["name"] + " " + d.get("summary", "")):
             dropped += 1; continue
@@ -83,7 +88,9 @@ def hidden_gems(places):
         tags = p.setdefault("tags", [])
         if "gem" in tags: tags.remove("gem")
         text = p["name"] + " " + p.get("summary", "")
-        if p.get("imageUrl") and len(p.get("summary", "")) >= 40 and p["kind"] != "CITY" and not NOT_GEM.search(text) and "dam" not in tags:
+        if (p.get("imageUrl") and len(p.get("summary", "")) >= 40 and p["kind"] != "CITY" and not NOT_GEM.search(text)
+                and not ({"dam", "unesco", "top", "unsafe"} & set(tags)) and p.get("popularity", 0) < 0.15
+                and not re.search(r"\b(island|islet|atoll)\b", p["name"], re.I)):
             by_country.setdefault(p.get("country") or "", []).append(p)
     n = 0
     for ps in by_country.values():
@@ -106,7 +113,15 @@ OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company ru
                "Austria-Hungary": "Austria", "Czechoslovakia": "Czech Republic", "Yugoslavia": "Serbia", "Persia": "Iran",
                "Ceylon": "Sri Lanka", "Burma": "Myanmar", "Siam": "Thailand", "Kingdom of France": "France", "Al-Andalus": "Spain"}
 DASHI = re.compile(r"\b(udon|soba|miso|dashi|katsuobushi|bonito|zushi|sushi|oden|nabe)\b", re.I)
-PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal)\b", re.I)
+PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal|sausages?|gelatine?|goose|duck|turkey|rabbit|venison|horse)\b|"
+                  r"lasagn|consomm|sour rye soup|bolognese", re.I)
+GELATIN = re.compile(r"haribo|gumm(y|ies|i)|jelly bean|marshmallow|tagada|gelatin|jelly baby|wine gum|airheads?\b.*(gum|chew)", re.I)
+NOT_SWEET = re.compile(r"\b(cola|soft drink|beverage|soda|energy drink)\b|^(cocoa|cocoa bean|cocoa powder|chocolate liquor|raw chocolate|organic chocolate|chocolate)$", re.I)
+EGGPLANT = re.compile(r"eggplant|aubergine|brinjal|baigan|baingan|begun", re.I)
+OFF_LIMITS = re.compile(r"^(North Sentinel Island|Niʻihau|Niihau|Barren Island|Car Nicobar|Sentinel Island)$", re.I)
+WAR_REGION = re.compile(r"donet|luhans|zaporizh|kherson|gaza|crimea|sevastopol", re.I)
+UNSAFE_COUNTRY = {"Syria", "Yemen", "Afghanistan", "Somalia", "South Sudan", "Sudan", "Libya", "Mali", "Burkina Faso", "Niger",
+                  "Central African Republic", "Haiti", "Iraq"}
 DESSERT = re.compile(r"\b(pancake|dessert|pudding|cake|sweet|pastry|cookie|biscuit|bread)\b", re.I)
 GENERIC_PARENS = re.compile(r"\s*\((place|town|city|village|temple|hill|mountain|lake|river|beach|island|fort|site|india|kerala|tamil nadu)\)$", re.I)
 ADMIN = re.compile(r"^(prefecture|province|district|state|region|county|governorate|oblast|canton)\b|\b(prefecture|province|district) of\b", re.I)
@@ -120,10 +135,16 @@ def main(path):
     off_world = len(pack["places"])
     pack["places"] = [p for p in pack["places"] if -90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180
                       and not (p["lat"] == 0 and p["lon"] == 0) and not OFF_WORLD.search(p.get("summary", ""))
-                      and not re.match(r"cultural heritage [A-Z]-[\d-]+", p["name"], re.I)]
+                      and not re.match(r"cultural heritage [A-Z]-[\d-]+", p["name"], re.I)
+                      and not OFF_LIMITS.match(p["name"]) and not (p.get("country") == "Ukraine" and WAR_REGION.search(p.get("region") or ""))
+                      and not (p.get("country") in ("Palestine", "State of Palestine") and WAR_REGION.search(p.get("region") or p["name"]))]
     off_world -= len(pack["places"])
     maps = kinds = 0
     for p in pack["places"]:
+        tags = p.setdefault("tags", [])
+        if "top" not in tags: p["popularity"] = min(p.get("popularity", 0), 0.96)   # only the curated best-known sights rank above
+        if p.get("country") in UNSAFE_COUNTRY and "unsafe" not in tags:
+            tags.append("unsafe"); p["popularity"] = round(p.get("popularity", 0) * 0.3, 4)
         p["country"] = OLD_COUNTRY.get(p.get("country"), p.get("country"))
         p["name"] = GENERIC_PARENS.sub("", p["name"])
         if p.get("imageUrl") and MAP_PHOTO.search(p["imageUrl"].rsplit("/", 1)[-1]):
@@ -148,7 +169,15 @@ def main(path):
         if "CHICKEN" in prot and DESSERT.search(text) and not re.search(r"\bchicken\b", text, re.I):
             d["proteins"] = [x for x in prot if x != "CHICKEN"] or ["VEG"]
     before_pork = len(pack["dishes"])
-    pack["dishes"] = [d for d in pack["dishes"] if not PORK.search(d["name"])]
+    for d in pack["dishes"]:
+        text = d["name"] + " " + d.get("summary", "")
+        if "EGG" in (d.get("proteins") or []) and EGGPLANT.search(text) and not re.search(r"\beggs?\b", text, re.I):
+            d["proteins"] = [x for x in d["proteins"] if x != "EGG"] or ["VEG"]
+        if re.search(r"tamago|omelet|omelette", d["name"], re.I) and d.get("proteins") in ([], ["VEG"]):
+            d["proteins"] = ["EGG"]
+    pack["dishes"] = [d for d in pack["dishes"] if d["name"] == "Ramen" or not PORK.search(d["name"] + " " + d.get("summary", "")[:220])]
+    pack["dishes"] = [d for d in pack["dishes"] if d.get("kind") != "sweet" or (d.get("imageUrl") and not GELATIN.search(d["name"] + " " + d.get("summary", ""))
+                      and not NOT_SWEET.search(d["name"]) and not NOT_SWEET.search(d.get("summary", "")[:60]))]
     pork = before_pork - len(pack["dishes"])
     fixed = 0
     for d in pack["dishes"]:
