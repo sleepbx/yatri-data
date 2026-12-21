@@ -105,22 +105,24 @@ OFF_WORLD = re.compile(r"\bon (Mars|the Moon|Mercury|Venus|Io|Europa|Titan|Calli
                        r"^(crater|vallis|mons|montes|planitia|rupes|dorsum|chasma|fossa|patera|mare|lacus|sinus)\b", re.I)
 MAP_PHOTO = re.compile(r"(map|locator|location|satellite|relief|topograph|orthographic|landsat|modis|sentinel|karte|_lage|lage_|"
                        r"\bISS0\d|globe|terrain|\bLocMap|positionskarte|floor ?plan|grundriss|_plan[_.]|\bplan\b|layout|diagram|schema|\.svg$)", re.I)
-OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company rule in India": "India", "Mughal Empire": "India",
+OLD_COUNTRY = {"United States of America": "United States", "realm of the United Kingdom": "United Kingdom",
+               "Kingdom of the Netherlands": "Netherlands", "Republic of Ireland": "Ireland", "Kingdom of Denmark": "Denmark",
+               "People's Republic of China": "China", "Czechia": "Czech Republic", "British Raj": "India", "Dominion of India": "India", "Company rule in India": "India", "Mughal Empire": "India",
                "Soviet Union": "Russia", "Russian Empire": "Russia", "Empire of Japan": "Japan", "Ottoman Empire": "Turkey",
-               "Kingdom of Italy": "Italy", "Qing dynasty": "People's Republic of China", "Republic of China (1912–1949)": "People's Republic of China",
+               "Kingdom of Italy": "Italy", "Qing dynasty": "China", "Republic of China (1912–1949)": "China",
                "Kingdom of Great Britain": "United Kingdom", "Kingdom of England": "United Kingdom", "Kingdom of Scotland": "United Kingdom",
                "West Germany": "Germany", "East Germany": "Germany", "Weimar Republic": "Germany", "German Empire": "Germany",
                "Austria-Hungary": "Austria", "Czechoslovakia": "Czech Republic", "Yugoslavia": "Serbia", "Persia": "Iran",
                "Ceylon": "Sri Lanka", "Burma": "Myanmar", "Siam": "Thailand", "Kingdom of France": "France", "Al-Andalus": "Spain"}
 DASHI = re.compile(r"\b(udon|soba|miso|dashi|katsuobushi|bonito|zushi|sushi|oden|nabe)\b", re.I)
 PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal|sausages?|gelatine?|goose|duck|turkey|rabbit|venison|horse)\b|"
-                  r"lasagn|consomm|sour rye soup|bolognese|amatrician|b[áa]nh ch[ưu]ng|\bramen\b|carbonara|\bph[ởo]\b|quattro stagioni|karn[ıi]yar[ıi]k|h[üu]nk[âa]r ?be[ğg]endi", re.I)
-GELATIN = re.compile(r"haribo|gumm(y|ies|i)|jelly bean|marshmallow|tagada|gelatin|jelly baby|wine gum|airheads?\b.*(gum|chew)", re.I)
+                  r"lasagn|consomm|sour rye soup|bolognese|amatrician|b[áa]nh ch[ưu]ng|\bramen\b|carbonara|\bph[ởo]\b|quattro stagioni|\bbuffalo|carabao|soto kudus|karn[ıi]yar[ıi]k|h[üu]nk[âa]r ?be[ğg]endi", re.I)
+GELATIN = re.compile(r"s'?mores?\b|haribo|gumm(y|ies|i)|jelly bean|marshmallow|tagada|gelatin|jelly baby|wine gum|airheads?\b.*(gum|chew)", re.I)
 NOT_SWEET = re.compile(r"\b(cola|soft drink|beverage|soda|energy drink)\b|^(cocoa|cocoa bean|cocoa powder|chocolate liquor|raw chocolate|organic chocolate|chocolate)$", re.I)
 EGGPLANT = re.compile(r"eggplant|aubergine|brinjal|baigan|baingan|begun", re.I)
 HOTEL = re.compile(r"\b(hotel|hyatt|hilton|marriott|sheraton|novotel|ibis|radisson|ritz-carlton|four seasons|holiday inn|"
                    r"intercontinental|westin|accor|motel|hostel)\b", re.I)
-OFF_LIMITS = re.compile(r"^(North Sentinel Island|Niʻihau|Niihau|Barren Island|Car Nicobar|Sentinel Island)$", re.I)
+OFF_LIMITS = re.compile(r"^(North Sentinel Island|South Sentinel Island|Niʻihau|Niihau|Barren Island|Car Nicobar|Sentinel Island)$", re.I)
 WAR_REGION = re.compile(r"donet|luhans|zaporizh|kherson|gaza|crimea|sevastopol", re.I)
 UNSAFE_COUNTRY = {"Syria", "Yemen", "Afghanistan", "Somalia", "South Sudan", "Sudan", "Libya", "Mali", "Burkina Faso", "Niger",
                   "Central African Republic", "Haiti", "Iraq"}

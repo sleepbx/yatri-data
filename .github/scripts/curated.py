@@ -56,11 +56,12 @@ PLACES = [  # (article, kind, country)
     ("Sagrada Família", "TEMPLE", "Spain"), ("Leaning Tower of Pisa", "MONUMENT", "Italy"), ("Marina Bay Sands", "MONUMENT", "Singapore"),
     ("City Palace, Jaipur", "MONUMENT", "India"), ("Rohtang Pass", "HILL", "India"), ("Statue of Liberty", "MONUMENT", "United States"),
     ("Sheikh Zayed Grand Mosque", "TEMPLE", "United Arab Emirates"), ("Gardens by the Bay", "PARK", "Singapore"),
+    ("Times Square", "CITY", "United States"), ("Petronas Towers", "MONUMENT", "Malaysia"),
     ("Ha Long Bay", "NATURE", "Vietnam"), ("Hội An", "CITY", "Vietnam"), ("Acropolis of Athens", "MONUMENT", "Greece"), ("Batu Caves", "TEMPLE", "Malaysia"), ("Sigiriya", "MONUMENT", "Sri Lanka"),
 ]
 
 # The best-known sights rank at the very top of their country, above everything the robot finds.
-TOP = {"Louvre", "Burj Khalifa", "Golden Gate Bridge", "Big Ben", "Sagrada Família", "Leaning Tower of Pisa", "Marina Bay Sands",
+TOP = {"Times Square", "Petronas Towers", "Louvre", "Burj Khalifa", "Golden Gate Bridge", "Big Ben", "Sagrada Família", "Leaning Tower of Pisa", "Marina Bay Sands",
        "Statue of Liberty", "Ha Long Bay", "Acropolis of Athens", "Taj Mahal", "Eiffel Tower", "Colosseum", "Angkor Wat", "Machu Picchu", "Petra", "Great Wall of China", "Mount Fuji",
        "Golden Temple", "Hallstatt", "Santorini", "Neuschwanstein Castle", "Borobudur", "Fushimi Inari-taisha", "Kinkaku-ji",
        "Meenakshi Temple", "Kerala backwaters", "Hawa Mahal", "Amer Fort", "Gateway of India", "Charminar", "Mysore Palace",
