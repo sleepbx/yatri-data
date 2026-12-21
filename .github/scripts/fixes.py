@@ -104,7 +104,7 @@ def hidden_gems(places):
 OFF_WORLD = re.compile(r"\bon (Mars|the Moon|Mercury|Venus|Io|Europa|Titan|Callisto|Ganymede|Pluto|Ceres|Vesta)\b|\b(lunar|martian) |"
                        r"^(crater|vallis|mons|montes|planitia|rupes|dorsum|chasma|fossa|patera|mare|lacus|sinus)\b", re.I)
 MAP_PHOTO = re.compile(r"(map|locator|location|satellite|relief|topograph|orthographic|landsat|modis|sentinel|karte|_lage|lage_|"
-                       r"\bISS0\d|globe|terrain|\bLocMap|positionskarte|\.svg$)", re.I)
+                       r"\bISS0\d|globe|terrain|\bLocMap|positionskarte|floor ?plan|grundriss|_plan[_.]|\bplan\b|layout|diagram|schema|\.svg$)", re.I)
 OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company rule in India": "India", "Mughal Empire": "India",
                "Soviet Union": "Russia", "Russian Empire": "Russia", "Empire of Japan": "Japan", "Ottoman Empire": "Turkey",
                "Kingdom of Italy": "Italy", "Qing dynasty": "People's Republic of China", "Republic of China (1912–1949)": "People's Republic of China",
@@ -228,6 +228,11 @@ def main(path):
             merged += 1; continue
         by_name.setdefault(key, []).append(p); out.append(p)
     pack["places"] = out
+    photo_used = set()   # one photo shows one place: the best-known keeps it
+    for p in sorted(pack["places"], key=lambda x: -x.get("popularity", 0)):
+        if p.get("imageUrl"):
+            if p["imageUrl"] in photo_used: p["imageUrl"] = None
+            else: photo_used.add(p["imageUrl"])
     pack["dishes"], choc = chocolates(pack["dishes"])
     gems = hidden_gems(pack["places"])
     print(f"Fixes: {off_world} places off Earth, with impossible positions or only a heritage-register number dropped, {maps} map pictures removed, "
