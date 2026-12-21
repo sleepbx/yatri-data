@@ -45,9 +45,10 @@ def main(path):
         if p["kind"] == "BEACH" and re.search(r"\bisland|\barchipelago", summ + " " + name) and not re.search(r"beach|coast|shore|bay|lagoon", name):
             p["kind"] = "NATURE"; islands += 1
         if re.search(r"\b(dam|barrage|reservoir|weir|anicut)\b", name) or re.search(r"^(dam|barrage|reservoir)\b", summ):
-            p["popularity"] = round(p.get("popularity", 0) * 0.25, 4)
-            if "dam" not in p.get("tags", []): p.setdefault("tags", []).append("dam")
-            dams += 1
+            if "dam" not in p.get("tags", []):  # once only, so weekly runs don't keep lowering it
+                p["popularity"] = round(p.get("popularity", 0) * 0.25, 4)
+                p.setdefault("tags", []).append("dam")
+                dams += 1
     def km(a, b):
         return math.hypot((a["lat"] - b["lat"]) * 111, (a["lon"] - b["lon"]) * 111 * math.cos(math.radians(a["lat"])))
     by_name, out, merged = {}, [], 0
