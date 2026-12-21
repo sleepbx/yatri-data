@@ -45,6 +45,8 @@ jobs:
         run: |
           python3 .github/scripts/fixes.py out/pack.json.gz
           python3 .github/scripts/fixes.py data/pack.json.gz
+      - name: Wikipedia descriptions (cached, so only new places are asked about)
+        run: python3 .github/scripts/descriptions.py out/pack.json.gz data/descriptions.json.gz 15
       - name: Keep last week's places the run missed, check the pack, write its manifest
         run: python3 .github/scripts/manifest.py out/pack.json.gz data/pack.json.gz out/manifest.json
       - name: Publish

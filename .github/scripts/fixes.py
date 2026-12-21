@@ -8,6 +8,10 @@ Usage: fixes.py PACK.json.gz
 - Islands are nature, not beaches, unless their name says beach or coast.
 - Dams rank far below real sights, so a state's top places are what people visit.
 - The same place twice (same name, under 3 km apart) is kept once, the better-known one.
+- Packaged chocolates: no photo, drinks and baking items dropped; brand in the name; one per
+  brand and product line (sizes and spelling slips merged); the full-size pack photo.
+- Hidden gems: per country, places with a photo and a real description that rank just below
+  the famous ones, never military sites, bunkers, prisons, mines or plants.
 """
 import math
 import gzip, json, re, sys
@@ -16,8 +20,125 @@ SEA = re.compile(r"\b(eel|unagi|unadon|sardines?|sarde|fish|prawns?|shrimps?|cra
 CHICKEN = re.compile(r"\bchicken\b", re.I)
 MUTTON = re.compile(r"\b(mutton|lamb|goat)\b", re.I)
 
+BRANDS = {"dairy milk": "Cadbury", "cadbury dairy milk": "Cadbury", "cadbury bournville": "Cadbury", "5star": "Cadbury",
+          "kitkat": "Nestlé", "nestle": "Nestlé", "didier and frank": "Didier & Frank", "hershey's": "Hershey's",
+          "mondelez international": "Cadbury", "mondelez": "Cadbury", "cadbary": "Cadbury", "kinder": "Ferrero", "snickers": "Mars"}
+MAKER = {"Hershey's": "United States", "Godiva": "Belgium", "Ferrero": "Italy", "Lindt": "Switzerland", "Ritter Sport": "Germany",
+         "Toblerone": "Switzerland", "Mars": "United States", "Galaxy": "United Kingdom", "Lotte": "South Korea"}
+STOP = {"dairy", "milk", "classic", "chocolate", "chocolates", "choco", "the", "and", "bar", "gadour", "family", "pack", "minis",
+        "mini", "tiny", "treats", "coated", "smooth", "silky", "shares", "hershys", "with", "of", "intense", "cacao", "cocoa"}
+CHOCOLATE = re.compile(r"chocolat|choco|cocoa|cacao|kit ?kat|5 ?star|dairy milk|diary milk|milkybar|bournville|kinder|toblerone|"
+                       r"snickers|bounty|munch|perk\b|fuse\b|kisses|truffle|praline|ferrero|lindt|ritter|galaxy|twix|mars\b", re.I)
+NAME_BRANDS = [(r"dairy milk|bournville|5 ?star|cadbury|perk\b|fuse\b|silk\b", "Cadbury"), (r"\bamul\b", "Amul"), (r"galaxy", "Galaxy"),
+               (r"kit ?kat|milkybar|munch|nestl", "Nestlé"), (r"hershey", "Hershey's"), (r"kinder|ferrero", "Ferrero"),
+               (r"lindt", "Lindt"), (r"ritter", "Ritter Sport"), (r"toblerone", "Toblerone"), (r"snickers", "Mars")]
+NOT_A_BAR = re.compile(r"tic ?tac|toffee|candy|cookie|cake|\bpie\b|chocobakes|fills\b|rolls\b|tubes\b|milk ?shake|chocolate milk$|\bmilk drink|compound|\bchips\b|\bpowder\b|\bsyrup\b|\bspread\b", re.I)
+FILLER = re.compile(r"\b(\d+(\.\d+)?\s*(g|gm|gms|gram|grams|kg|oz|ml)\b|pack|bar|bars|chocolates?|choco|classic|the|with|and|of|-|\(|\))", re.I)
+
+def chocolates(dishes):
+    out, seen, dropped, per_brand = [], set(), 0, {}
+    for d in sorted(dishes, key=lambda x: -x.get("popularity", 0)):
+        if d.get("kind") == "sweet" and re.search(r"chocolate milk|milk ?shake", d["name"], re.I):
+            dropped += 1; continue
+        if not d["id"].startswith("off:"):
+            out.append(d); continue
+        if not d.get("imageUrl") or NOT_A_BAR.search(d["name"]) or not CHOCOLATE.search(d["name"] + " " + d.get("summary", "")):
+            dropped += 1; continue
+        m = re.match(r"By ([^.]+)\.", d.get("summary", ""))
+        brand = m.group(1).strip() if m else ""
+        if len(brand) > 22: brand = brand.split()[0]
+        if brand.isupper() and len(brand) > 3: brand = ""
+        brand = BRANDS.get(brand.lower(), brand)
+        if not brand:
+            brand = next((b for k, b in NAME_BRANDS if re.search(k, d["name"], re.I)), "")
+        name = re.sub(r"\s+", " ", d["name"].replace("Diary", "Dairy").replace("diary", "dairy"))
+        name = re.sub(r"[,(]?\s*\d+(\.\d+)?\s*(g|gm|gms|grams?|kg|oz)\b\)?", "", name, flags=re.I).strip(" ,-")
+        if len(name) > 42: name = name[:42].rsplit(" ", 1)[0]
+        if name == name.lower(): name = name.title()
+        name = " ".join(w.capitalize() if w.isupper() and len(w) > 3 else w for w in name.split())
+        if brand and brand.lower().split()[0] not in name.lower():
+            name = brand + " " + name
+        line = FILLER.sub(" ", name.lower())
+        for w in (brand.lower().split() + ["cadbury", "amul", "galaxy", "nestle", "nestlé", "kitkat"]):
+            line = re.sub(r"\b" + re.escape(w) + r"\b", " ", line)
+        words = set(re.findall(r"[a-z]+", line.replace("&", " ").replace("5 star", "5star").replace("5star", "fivestar"))) - STOP
+        if not brand or per_brand.get(brand, 0) >= 4:
+            dropped += 1; continue
+        key = (brand.lower(), " ".join(sorted(words)) or "plain")
+        if key in seen:
+            dropped += 1; continue
+        seen.add(key); per_brand[brand] = per_brand.get(brand, 0) + 1
+        d["country"] = next((c for b, c in MAKER.items() if brand.startswith(b)), d.get("country"))
+        d["name"] = name
+        d["imageUrl"] = re.sub(r"\.(100|200|400)\.jpg$", ".full.jpg", d["imageUrl"])
+        out.append(d)
+    return out, dropped
+
+NOT_GEM = re.compile(r"bunker|military|barracks|air ?base|airfield|airport|prison|jail|cemetery|graveyard|mine\b|quarry|"
+                     r"power (station|plant)|dam\b|reservoir|weir|landfill|sewage|factory|warehouse|substation|radar|missile", re.I)
+
+def hidden_gems(places):
+    by_country = {}
+    for p in places:
+        tags = p.setdefault("tags", [])
+        if "gem" in tags: tags.remove("gem")
+        text = p["name"] + " " + p.get("summary", "")
+        if p.get("imageUrl") and len(p.get("summary", "")) >= 40 and p["kind"] != "CITY" and not NOT_GEM.search(text) and "dam" not in tags:
+            by_country.setdefault(p.get("country") or "", []).append(p)
+    n = 0
+    for ps in by_country.values():
+        if len(ps) < 8: continue
+        ps.sort(key=lambda x: -x.get("popularity", 0))
+        lo, hi = max(1, int(len(ps) * 0.08)), max(2, int(len(ps) * 0.35))
+        for p in ps[lo:hi]:
+            p["tags"].append("gem"); n += 1
+    return n
+
+OFF_WORLD = re.compile(r"\bon (Mars|the Moon|Mercury|Venus|Io|Europa|Titan|Callisto|Ganymede|Pluto|Ceres|Vesta)\b|\b(lunar|martian) |"
+                       r"^(crater|vallis|mons|montes|planitia|rupes|dorsum|chasma|fossa|patera|mare|lacus|sinus)\b", re.I)
+MAP_PHOTO = re.compile(r"(map|locator|location|satellite|relief|topograph|orthographic|landsat|modis|sentinel|karte|_lage|lage_|"
+                       r"\bISS0\d|globe|terrain|\bLocMap|positionskarte|\.svg$)", re.I)
+OLD_COUNTRY = {"British Raj": "India", "Dominion of India": "India", "Company rule in India": "India", "Mughal Empire": "India",
+               "Soviet Union": "Russia", "Russian Empire": "Russia", "Empire of Japan": "Japan", "Ottoman Empire": "Turkey",
+               "Kingdom of Italy": "Italy", "Qing dynasty": "People's Republic of China", "Republic of China (1912–1949)": "People's Republic of China",
+               "Kingdom of Great Britain": "United Kingdom", "Kingdom of England": "United Kingdom", "Kingdom of Scotland": "United Kingdom",
+               "West Germany": "Germany", "East Germany": "Germany", "Weimar Republic": "Germany", "German Empire": "Germany",
+               "Austria-Hungary": "Austria", "Czechoslovakia": "Czech Republic", "Yugoslavia": "Serbia", "Persia": "Iran",
+               "Ceylon": "Sri Lanka", "Burma": "Myanmar", "Siam": "Thailand", "Kingdom of France": "France", "Al-Andalus": "Spain"}
+DASHI = re.compile(r"\b(udon|soba|miso|dashi|katsuobushi|bonito|zushi|sushi|oden|nabe)\b", re.I)
+PORK = re.compile(r"\b(pork|bacon|ham|lard|pig|chashu|tonkotsu|prosciutto|salami|chorizo|beef|veal)\b", re.I)
+DESSERT = re.compile(r"\b(pancake|dessert|pudding|cake|sweet|pastry|cookie|biscuit|bread)\b", re.I)
+GENERIC_PARENS = re.compile(r"\s*\((place|town|city|village|temple|hill|mountain|lake|river|beach|island|fort|site|india|kerala|tamil nadu)\)$", re.I)
+ADMIN = re.compile(r"^(prefecture|province|district|state|region|county|governorate|oblast|canton)\b|\b(prefecture|province|district) of\b", re.I)
+RANGE = re.compile(r"\bmountain (range|chain)\b|^range\b|\bghats\b", re.I)
+
 def main(path):
     pack = json.load(gzip.open(path))
+    off_world = len(pack["places"])
+    pack["places"] = [p for p in pack["places"] if -90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180
+                      and not (p["lat"] == 0 and p["lon"] == 0) and not OFF_WORLD.search(p.get("summary", ""))]
+    off_world -= len(pack["places"])
+    maps = kinds = 0
+    for p in pack["places"]:
+        p["country"] = OLD_COUNTRY.get(p.get("country"), p.get("country"))
+        p["name"] = GENERIC_PARENS.sub("", p["name"])
+        if p.get("imageUrl") and MAP_PHOTO.search(p["imageUrl"].rsplit("/", 1)[-1]):
+            p["imageUrl"] = None; maps += 1
+        summ = p.get("summary", "")
+        if p["kind"] in ("MONUMENT", "FORT", "TEMPLE"):
+            if RANGE.search(summ[:80]) or RANGE.search(p["name"]): p["kind"] = "HILL"; kinds += 1
+            elif ADMIN.search(summ[:60]) or re.search(r"\b(Prefecture|Province|District|Oblast|Governorate)$", p["name"]): p["kind"] = "CITY"; kinds += 1
+    for d in pack["dishes"]:
+        d["country"] = OLD_COUNTRY.get(d.get("country"), d.get("country"))
+        text = d["name"] + " " + d.get("summary", "")
+        prot = d.get("proteins") or []
+        if d.get("country") == "Japan" and prot in ([], ["VEG"]) and DASHI.search(text):
+            d["proteins"] = ["SEAFOOD"]
+        if "CHICKEN" in prot and DESSERT.search(text) and not re.search(r"\bchicken\b", text, re.I):
+            d["proteins"] = [x for x in prot if x != "CHICKEN"] or ["VEG"]
+    before_pork = len(pack["dishes"])
+    pack["dishes"] = [d for d in pack["dishes"] if not PORK.search(d["name"])]
+    pork = before_pork - len(pack["dishes"])
     fixed = 0
     for d in pack["dishes"]:
         text = d["name"] + " " + d.get("summary", "")
@@ -64,10 +185,15 @@ def main(path):
             merged += 1; continue
         by_name.setdefault(key, []).append(p); out.append(p)
     pack["places"] = out
+    pack["dishes"], choc = chocolates(pack["dishes"])
+    gems = hidden_gems(pack["places"])
+    print(f"Fixes: {off_world} places off Earth or with impossible positions dropped, {maps} map pictures removed, "
+          f"{kinds} areas and ranges retyped, {pork} pork or beef dishes dropped")
     with gzip.open(path, "wt", encoding="utf-8") as out:
         json.dump(pack, out, ensure_ascii=False, separators=(",", ":"))
     print(f"Fixes: {fixed} dish tags corrected, {dupes} repeated sweets dropped, {before - len(pack['places']) - merged} Antarctic places dropped, "
-          f"{islands} islands moved from beaches to nature, {dams} dams ranked lower, {merged} repeated places merged")
+          f"{islands} islands moved from beaches to nature, {dams} dams ranked lower, {merged} repeated places merged, "
+          f"{choc} packaged chocolates dropped as repeats or without a photo, {gems} hidden gems marked")
 
 if __name__ == "__main__":
     main(sys.argv[1])

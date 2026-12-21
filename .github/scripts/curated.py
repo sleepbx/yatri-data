@@ -13,7 +13,7 @@ API = "https://en.wikipedia.org/w/api.php"
 
 PLACES = [  # (article, kind, country)
     ("Kerala backwaters", "NATURE", "India"), ("Alappuzha", "CITY", "India"), ("Wayanad district", "HILL", "India"),
-    ("Thekkady", "CITY", "India"), ("Kovalam", "BEACH", "India"), ("Varkala Beach", "BEACH", "India"),
+    ("Thekkady", "CITY", "India"), ("Kovalam", "BEACH", "India"), ("Varkala", "BEACH", "India"),
     ("Kumarakom", "NATURE", "India"), ("Athirappilly Falls", "NATURE", "India"), ("Munnar", "HILL", "India"),
     ("Padmanabhaswamy Temple", "TEMPLE", "India"), ("Guruvayur Temple", "TEMPLE", "India"), ("Sabarimala", "TEMPLE", "India"),
     ("Charminar", "MONUMENT", "India"), ("Golconda Fort", "FORT", "India"), ("Gateway of India", "MONUMENT", "India"),
@@ -30,13 +30,34 @@ PLACES = [  # (article, kind, country)
     ("Victoria Memorial, Kolkata", "MONUMENT", "India"), ("Howrah Bridge", "MONUMENT", "India"), ("Darjeeling", "HILL", "India"),
     ("Gangtok", "HILL", "India"), ("Pangong Tso", "NATURE", "India"), ("Leh", "HILL", "India"), ("Rishikesh", "CITY", "India"),
     ("Haridwar", "CITY", "India"), ("Kedarnath Temple", "TEMPLE", "India"), ("Badrinath Temple", "TEMPLE", "India"),
-    ("Ghats in Varanasi", "TEMPLE", "India"), ("Kashi Vishwanath Temple", "TEMPLE", "India"), ("Valley of Flowers National Park", "PARK", "India"),
+    ("Dashashwamedh Ghat", "TEMPLE", "India"), ("Kashi Vishwanath Temple", "TEMPLE", "India"), ("Valley of Flowers National Park", "PARK", "India"),
     ("Kaziranga National Park", "PARK", "India"), ("Ranthambore National Park", "PARK", "India"), ("Jim Corbett National Park", "PARK", "India"),
     ("Sundarbans", "PARK", "India"), ("Shimla", "HILL", "India"), ("Manali, Himachal Pradesh", "HILL", "India"),
     ("Pashupatinath Temple", "TEMPLE", "Nepal"), ("Boudhanath", "TEMPLE", "Nepal"), ("Fushimi Inari-taisha", "TEMPLE", "Japan"),
     ("Kinkaku-ji", "TEMPLE", "Japan"), ("Sensō-ji", "TEMPLE", "Japan"), ("Mount Fuji", "HILL", "Japan"),
     ("Itsukushima Shrine", "TEMPLE", "Japan"), ("Arashiyama", "NATURE", "Japan"), ("Tōdai-ji", "TEMPLE", "Japan"),
+    ("Taj Mahal", "MONUMENT", "India"), ("Ranakpur Jain temple", "TEMPLE", "India"), ("Dilwara Temples", "TEMPLE", "India"),
+    ("Kumbhalgarh Fort", "FORT", "India"), ("Ajmer Sharif Dargah", "TEMPLE", "India"), ("Salasar Balaji", "TEMPLE", "India"),
+    ("Chittor Fort", "FORT", "India"), ("Jaisalmer Fort", "FORT", "India"), ("Pushkar", "CITY", "India"), ("Mount Abu", "HILL", "India"),
+    ("City Palace, Udaipur", "MONUMENT", "India"), ("Jantar Mantar, Jaipur", "MONUMENT", "India"), ("Junagarh Fort", "FORT", "India"),
+    ("Karni Mata Temple", "TEMPLE", "India"), ("Nahargarh Fort", "FORT", "India"), ("Jal Mahal", "MONUMENT", "India"),
+    ("Keoladeo National Park", "PARK", "India"), ("Jaigarh Fort", "FORT", "India"), ("Lake Palace", "MONUMENT", "India"),
+    ("Bikaner", "CITY", "India"), ("Jodhpur", "CITY", "India"), ("Udaipur", "CITY", "India"), ("Jaisalmer", "CITY", "India"),
+    ("Colmar", "CITY", "France"), ("Hallstatt", "CITY", "Austria"), ("Eiffel Tower", "MONUMENT", "France"),
+    ("Colosseum", "MONUMENT", "Italy"), ("Angkor Wat", "TEMPLE", "Cambodia"), ("Machu Picchu", "MONUMENT", "Peru"),
+    ("Petra", "MONUMENT", "Jordan"), ("Great Wall of China", "MONUMENT", "People's Republic of China"),
+    ("Santorini", "BEACH", "Greece"), ("Neuschwanstein Castle", "FORT", "Germany"), ("Prambanan", "TEMPLE", "Indonesia"),
+    ("Borobudur", "TEMPLE", "Indonesia"), ("Batu Caves", "TEMPLE", "Malaysia"), ("Sigiriya", "MONUMENT", "Sri Lanka"),
 ]
+
+# The best-known sights rank at the very top of their country, above everything the robot finds.
+TOP = {"Taj Mahal", "Eiffel Tower", "Colosseum", "Angkor Wat", "Machu Picchu", "Petra", "Great Wall of China", "Mount Fuji",
+       "Golden Temple", "Hallstatt", "Santorini", "Neuschwanstein Castle", "Borobudur", "Fushimi Inari-taisha", "Kinkaku-ji",
+       "Meenakshi Temple", "Kerala backwaters", "Hawa Mahal", "Amer Fort", "Gateway of India", "Charminar", "Mysore Palace",
+       "Hampi", "Munnar", "Colmar", "Jaisalmer Fort", "City Palace, Udaipur", "Ranakpur Jain temple"}
+
+# What Sru should know before ordering, written here because the article doesn't say it.
+NOTES = {"Ramen": "Most ramen broth is made with pork (tonkotsu, chashu). Ask for chicken (tori paitan) or seafood ramen. "}
 
 DISHES = [  # (article, proteins, country, kind)
     ("Dosa (food)", ["VEG"], "India", None), ("Masala dosa", ["VEG"], "India", None), ("Idli", ["VEG"], "India", None),
@@ -45,7 +66,7 @@ DISHES = [  # (article, proteins, country, kind)
     ("Puttu", ["VEG"], "India", None), ("Parotta", ["VEG"], "India", None), ("Avial", ["VEG"], "India", None),
     ("Hyderabadi biryani", ["CHICKEN"], "India", None), ("Chicken 65", ["CHICKEN"], "India", None),
     ("Butter chicken", ["CHICKEN"], "India", None), ("Chicken tikka", ["CHICKEN"], "India", None),
-    ("Rogan josh", ["MUTTON"], "India", None), ("Fish moilee", ["SEAFOOD"], "India", None), ("Chole bhature", ["VEG"], "India", None),
+    ("Rogan josh", ["MUTTON"], "India", None), ("Fish curry", ["SEAFOOD"], "India", None), ("Chole bhature", ["VEG"], "India", None),
     ("Pani puri", ["VEG"], "India", None), ("Pav bhaji", ["VEG"], "India", None), ("Vada pav", ["VEG"], "India", None),
     ("Dal makhani", ["VEG"], "India", None), ("Palak paneer", ["VEG"], "India", None), ("Rajma", ["VEG"], "India", None),
     ("Khichdi", ["VEG"], "India", None), ("Dhokla", ["VEG"], "India", None), ("Payasam", ["VEG"], "India", "sweet"),
@@ -59,6 +80,10 @@ DISHES = [  # (article, proteins, country, kind)
     ("Pizza Margherita", ["VEG"], "Italy", None), ("Risotto", ["VEG"], "Italy", None), ("Paella", ["SEAFOOD"], "Spain", None),
     ("Falafel", ["VEG"], "Egypt", None), ("Hummus", ["VEG"], "Lebanon", None), ("Nasi lemak", ["CHICKEN"], "Malaysia", None),
     ("Hainanese chicken rice", ["CHICKEN"], "Singapore", None), ("Momo (food)", ["CHICKEN"], "Nepal", None),
+    ("Inarizushi", ["VEG"], "Japan", None), ("Edamame", ["VEG"], "Japan", None), ("Shōjin-ryōri", ["VEG"], "Japan", None),
+    ("Agedashi tofu", ["SEAFOOD"], "Japan", None), ("Tamagoyaki", ["VEG"], "Japan", None), ("Dango", ["VEG"], "Japan", "sweet"),
+    ("Dal baati churma", ["VEG"], "India", None), ("Laal maas", ["MUTTON"], "India", None), ("Ghevar", ["VEG"], "India", "sweet"),
+    ("Ker sangri", ["VEG"], "India", None), ("Pyaaz kachori", ["VEG"], "India", None),
 ]
 
 def query(titles):
@@ -91,6 +116,23 @@ def fetch(titles):
         got.update(query(titles[i:i + 20])); time.sleep(0.5)
     return got
 
+def wikidata_positions(qids):
+    """Map position from Wikidata (P625) for articles whose Wikipedia page gives none."""
+    out = {}
+    for i in range(0, len(qids), 50):
+        q = {"action": "wbgetentities", "format": "json", "ids": "|".join(qids[i:i + 50]), "props": "claims"}
+        req = urllib.request.Request("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode(q), headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                ents = json.load(r).get("entities", {})
+        except Exception as e:
+            print("wikidata positions failed:", e); continue
+        for qid, e in ents.items():
+            for c in e.get("claims", {}).get("P625", []):
+                v = c.get("mainsnak", {}).get("datavalue", {}).get("value")
+                if v: out[qid] = {"lat": v["latitude"], "lon": v["longitude"]}; break
+    return out
+
 def photo(page):
     f = page.get("pageimage")
     return "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(f.replace("_", " ")) if f else None
@@ -100,21 +142,24 @@ def main(path):
     by_id = {p["id"]: p for p in pack["places"]}
     pages = fetch([t for t, _, _ in PLACES])
     added = filled = 0
+    need = [pg["pageprops"]["wikibase_item"] for pg in pages.values() if not pg.get("coordinates") and pg.get("pageprops", {}).get("wikibase_item")]
+    wd = wikidata_positions(need) if need else {}
     for title, kind, country in PLACES:
         pg = pages.get(title)
         if not pg: print("not found:", title); continue
-        qid = pg.get("pageprops", {}).get("wikibase_item"); co = (pg.get("coordinates") or [None])[0]
+        qid = pg.get("pageprops", {}).get("wikibase_item"); co = (pg.get("coordinates") or [None])[0] or wd.get(qid)
         if not qid or not co: print("no id or position:", title); continue
         text = (pg.get("extract") or "").strip()
         p = by_id.get(qid)
         if p:
             if len(p.get("summary", "")) < 60 and text: p["summary"] = text; filled += 1
             if not p.get("imageUrl") and photo(pg): p["imageUrl"] = photo(pg)
-            p["popularity"] = max(p.get("popularity", 0), 0.8)
+            p["popularity"] = max(p.get("popularity", 0), 0.97 if title in TOP else 0.8)
+            if p.get("kind") != kind and kind in ("TEMPLE", "FORT", "MONUMENT", "PARK"): p["kind"] = kind
         else:
             p = {"id": qid, "name": pg["title"].split(",")[0].replace(" (food)", ""), "kind": kind, "country": country,
                  "region": None, "lat": co["lat"], "lon": co["lon"], "summary": text, "tags": [], "months": "111111111111",
-                 "popularity": 0.8, "imageUrl": photo(pg), "attribution": "Wikidata (CC0); text from Wikipedia (CC BY-SA 4.0)"}
+                 "popularity": 0.97 if title in TOP else 0.8, "imageUrl": photo(pg), "attribution": "Wikidata (CC0); text from Wikipedia (CC BY-SA 4.0)"}
             pack["places"].append(p); by_id[qid] = p; added += 1
     dish_by_name = {d["name"].lower(): d for d in pack["dishes"]}
     dpages = fetch([t for t, _, _, _ in DISHES])
@@ -124,10 +169,10 @@ def main(path):
         if not pg: print("not found:", title); continue
         name = pg["title"].replace(" (food)", "").replace(" (dish)", "")
         qid = pg.get("pageprops", {}).get("wikibase_item") or name
-        text = (pg.get("extract") or "").strip()
+        text = NOTES.get(name, "") + (pg.get("extract") or "").strip()
         d = next((x for x in pack["dishes"] if x["id"] == qid), None) or dish_by_name.get(name.lower())
         if d:
-            if len(d.get("summary", "")) < 60 and text: d["summary"] = text
+            if (len(d.get("summary", "")) < 60 or name in NOTES) and text: d["summary"] = text
             if not d.get("imageUrl") and photo(pg): d["imageUrl"] = photo(pg)
             d["proteins"] = proteins; d["popularity"] = max(d.get("popularity", 0), 0.8)
         else:

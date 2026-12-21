@@ -31,7 +31,7 @@ def main(admin1, pack_path):
         for poly in rings(f["geometry"]):
             outer = poly[0]
             xs = [p[0] for p in outer]; ys = [p[1] for p in outer]
-            shapes.append((min(xs), min(ys), max(xs), max(ys), poly, name))
+            shapes.append((min(xs), min(ys), max(xs), max(ys), poly, name, f["properties"].get("admin") or ""))
     # A coarse grid so each place only checks the borders near it.
     grid = {}
     for k, s in enumerate(shapes):
@@ -43,12 +43,13 @@ def main(admin1, pack_path):
     for p in pack["places"]:
         x, y = p["lon"], p["lat"]
         for k in grid.get((int(x // 5), int(y // 5)), []):
-            x0, y0, x1, y1, poly, name = shapes[k]
+            x0, y0, x1, y1, poly, name, country = shapes[k]
             if x0 <= x <= x1 and y0 <= y <= y1 and inside(x, y, poly[0]) and not any(inside(x, y, h) for h in poly[1:]):
                 old = p.get("region")
                 if old and old != name and old not in p.get("tags", []):
                     p.setdefault("tags", []).append(old)
                 p["region"] = name
+                if not p.get("country") and country: p["country"] = country
                 placed += 1
                 break
     with gzip.open(pack_path, "wt", encoding="utf-8") as out:
