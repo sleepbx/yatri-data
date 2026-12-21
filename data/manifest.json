@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-21T07:20:08.000000000Z",
+  "generatedAt": "2026-12-21T07:37:14.000000000Z",
   "file": "pack.json.gz",
-  "size": 5007556,
-  "sha256": "a28bb5eaff91a155f3fb05937213cca2223c00fce80693dafb6fbb5def84ecec",
+  "size": 5006550,
+  "sha256": "2a4cd797ed8da68c0cb9d3742737366c373424d30aaf9102a2f869837be825a0",
   "places": 54019,
-  "dishes": 940
+  "dishes": 932
 }
